@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Illuminate — Blended Living Manuscript</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English:ital@0;1&family=Inter:wght@300;400;500;600&family=Poiret+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css?v=20261228y">
+</head>
+<body>
+  <!-- Left side panel: editable & versioned Prompt Studio -->
+  <aside class="prompt-panel" id="prompt-panel" aria-label="Prompt panel">
+    <div class="prompt-panel-header">
+      <div>
+        <h2 class="prompt-panel-title">Prompt</h2>
+        <p class="prompt-panel-meta" id="prompt-panel-meta">Model: gemini-3.5-flash-lite</p>
+      </div>
+      <div class="prompt-panel-actions">
+        <button type="button" class="prompt-mini-btn" id="close-prompt-btn" aria-label="Collapse prompt panel" title="Hide prompt panel">&laquo;</button>
+      </div>
+    </div>
+
+    <div class="prompt-version-bar">
+      <select id="prompt-version-select" aria-label="Select saved prompt version"></select>
+      <div class="prompt-version-btns">
+        <button type="button" class="prompt-mini-btn" id="new-prompt-btn" title="Create a new prompt version">+ New</button>
+        <button type="button" class="prompt-mini-btn" id="rename-prompt-btn" title="Rename active version">Rename</button>
+        <button type="button" class="prompt-mini-btn" id="delete-prompt-btn" title="Delete active version">Delete</button>
+      </div>
+    </div>
+
+    <div class="edit-panel-sources">
+      <label class="panel-action-btn file-btn" for="prompt-folder-upload" title="Import all .txt and .md files from a folder as prompt versions">
+        Import from Folder
+      </label>
+      <input type="file" id="prompt-folder-upload" webkitdirectory directory multiple hidden>
+      <button type="button" class="panel-action-btn" id="export-prompt-folder-btn" title="Export all saved prompt versions to a folder as separate .md files">
+        Export to Folder
+      </button>
+    </div>
+
+    <div class="prompt-name-bar" id="prompt-name-bar" hidden>
+      <input type="text" id="prompt-name-input" placeholder="Version name..." maxlength="60" autocomplete="off">
+      <button type="button" class="prompt-mini-btn accent" id="confirm-name-btn">OK</button>
+      <button type="button" class="prompt-mini-btn" id="cancel-name-btn">Cancel</button>
+    </div>
+
+    <div class="prompt-hint-row">
+      <p class="prompt-placeholder-hint">Use <code>{{TEXT}}</code> for passage. Edits show inline until saved.</p>
+    </div>
+
+    <div class="prompt-editor-stack">
+      <div
+        id="prompt-inline-editor"
+        class="prompt-inline-editor"
+        contenteditable="true"
+        spellcheck="false"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Editable Gemini prompt template with live inline diff"
+      ></div>
+    </div>
+
+    <div class="prompt-changes-bar" id="prompt-changes-bar" hidden>
+      <span class="prompt-diff-badge">Unsaved changes</span>
+      <span class="prompt-diff-counts" id="prompt-diff-counts"></span>
+    </div>
+
+    <div class="prompt-panel-footer">
+      <span class="prompt-stats" id="prompt-stats" title="Estimated input tokens (~4 chars/token) for prompt + passage">~0 tokens</span>
+      <div class="prompt-panel-footer-actions">
+        <button type="button" class="prompt-mini-btn" id="revert-prompt-btn" hidden>Revert</button>
+        <button type="button" class="prompt-mini-btn" id="save-prompt-btn" title="Save edits as a new prompt version">Save</button>
+        <button type="button" class="panel-primary-btn" id="run-prompt-btn" title="Send the current prompt (including unsaved edits) to Gemini">Run Prompt</button>
+      </div>
+    </div>
+    <div class="panel-resizer panel-resizer-right" id="prompt-resizer" role="separator" aria-orientation="vertical" aria-label="Resize Gemini prompt panel"></div>
+  </aside>
+
+  <!-- Persistent left-edge re-open tab (shown only when the prompt panel is closed) -->
+  <button type="button" class="prompt-reopen-tab" id="reopen-prompt-btn" aria-label="Open Gemini prompt panel" aria-controls="prompt-panel" title="Show Gemini prompt panel">
+    Prompt &raquo;
+  </button>
+
+  <!-- Expandable right-side Scriptorium Input panel -->
+  <aside class="edit-panel" id="editor-drawer" aria-label="Edit manuscript text" aria-hidden="true">
+    <div class="panel-resizer panel-resizer-left" id="edit-resizer" role="separator" aria-orientation="vertical" aria-label="Resize Edit Text panel"></div>
+    <div class="edit-panel-header">
+      <div>
+        <h2 class="edit-panel-title">Edit Text</h2>
+        <p class="edit-panel-meta">Plain text or Markdown (<code># Heading</code>, <code>---</code>)</p>
+      </div>
+      <button type="button" class="prompt-mini-btn" id="close-editor-btn" aria-label="Collapse Edit Text panel" title="Hide Edit Text panel">&raquo;</button>
+    </div>
+
+    <div class="prompt-version-bar">
+      <select id="text-version-select" aria-label="Select saved text version"></select>
+      <div class="prompt-version-btns">
+        <button type="button" class="prompt-mini-btn" id="new-text-btn" title="Create a new text version">+ New</button>
+        <button type="button" class="prompt-mini-btn" id="rename-text-btn" title="Rename active text version">Rename</button>
+        <button type="button" class="prompt-mini-btn" id="delete-text-btn" title="Delete active text version">Delete</button>
+      </div>
+    </div>
+
+    <div class="prompt-name-bar" id="text-name-bar" hidden>
+      <input type="text" id="text-name-input" placeholder="Text version name..." maxlength="60" autocomplete="off">
+      <button type="button" class="prompt-mini-btn accent" id="confirm-text-name-btn">OK</button>
+      <button type="button" class="prompt-mini-btn" id="cancel-text-name-btn">Cancel</button>
+    </div>
+
+    <div class="edit-panel-sources">
+      <label class="panel-action-btn file-btn" for="folder-upload" title="Import all .txt and .md files from a folder">
+        Import from Folder
+      </label>
+      <input type="file" id="folder-upload" webkitdirectory directory multiple hidden>
+      <button type="button" class="panel-action-btn" id="export-folder-btn" title="Export all saved text samples to a folder as separate .md files">
+        Export to Folder
+      </button>
+    </div>
+
+    <div class="prompt-editor-stack">
+      <div
+        id="text-inline-editor"
+        class="edit-inline-editor"
+        contenteditable="true"
+        spellcheck="true"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Editable manuscript text with live inline diff"
+        data-placeholder="Paste your plain text here to illuminate it..."
+      ></div>
+    </div>
+
+    <div class="prompt-changes-bar" id="text-changes-bar" hidden>
+      <span class="prompt-diff-badge">Unsaved changes</span>
+      <span class="prompt-diff-counts" id="text-diff-counts"></span>
+    </div>
+
+    <div class="edit-panel-footer">
+      <span class="editor-stats" id="editor-stats">0 words</span>
+      <div class="edit-panel-footer-actions">
+        <button type="button" class="prompt-mini-btn" id="revert-text-btn" hidden>Revert</button>
+        <button type="button" class="prompt-mini-btn" id="save-text-btn" title="Save edits as a new text version">Save</button>
+        <button type="button" class="prompt-mini-btn" id="clear-text-btn">Clear</button>
+        <button type="button" class="panel-primary-btn" id="done-editor-btn">Illuminate</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Persistent right-edge re-open tab (mirrors left Prompt tab, shown only when Edit Text panel is closed) -->
+  <button type="button" class="edit-reopen-tab" id="reopen-edit-btn" aria-label="Open Edit Text panel" aria-controls="editor-drawer" title="Show Edit Text panel">
+    &laquo; Edit Text
+  </button>
+
+  <div class="app-shell" id="app-shell">
+  <!-- Top floating control bar -->
+  <header class="toolbar" role="toolbar" aria-label="Manuscript controls">
+    <button type="button" class="toolbar-brand brand-btn" id="illuminate-btn" title="Run the current prompt on the current text">
+      <span class="brand-glyph" aria-hidden="true">&#10086;</span>
+      <span class="brand-title">Illuminate</span>
+    </button>
+
+    <div class="toolbar-status" aria-live="polite">
+      <span id="status-message"></span>
+    </div>
+
+    <div class="toolbar-group toolbar-actions">
+      <button type="button" class="tool-btn" id="toggle-settings-btn" aria-expanded="false" aria-controls="settings-drawer" title="Gemini API key and model settings">
+        API Settings
+      </button>
+    </div>
+  </header>
+
+  <!-- Gemini API Settings Modal -->
+  <aside class="modal-drawer" id="settings-drawer" aria-hidden="true">
+    <div class="modal-card compact-card">
+      <div class="modal-header">
+        <div>
+          <h2>Gemini API Settings</h2>
+          <p class="modal-hint">Stored only in your browser's <code>localStorage</code>. Text stays unstyled on a neutral white page until Gemini renders it.</p>
+        </div>
+        <button type="button" class="icon-close" id="close-settings-btn" aria-label="Close API settings">&times;</button>
+      </div>
+
+      <div class="settings-fields">
+        <label class="field-row">
+          <span>Gemini API Key</span>
+          <input type="password" id="gemini-api-key-input" placeholder="Paste your Gemini API key..." autocomplete="off">
+        </label>
+        <label class="field-row">
+          <span>Model ID</span>
+          <input type="text" id="gemini-model-input" placeholder="gemini-3.5-flash-lite" autocomplete="off">
+          <small class="field-help">Requests low thinking budget (<code>512</code>) automatically; falls back cleanly if a model doesn't support it. You can enter any Gemini model ID available to your key.</small>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <span class="modal-stats" id="settings-status">No key saved — text stays unstyled until connected.</span>
+        <div class="modal-footer-actions">
+          <button type="button" class="tool-btn" id="clear-settings-btn">Clear Key</button>
+          <button type="button" class="tool-btn primary" id="save-settings-btn">Save &amp; Analyze</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Drag & drop overlay -->
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-message">
+      <span class="drop-symbol" aria-hidden="true">&#10047;</span>
+      <p>Drop a <code>.txt</code> or <code>.md</code> file to illuminate it</p>
+    </div>
+  </div>
+
+  <!-- Main illuminated manuscript stage -->
+  <main class="stage">
+    <div class="error-column">
+      <article class="folio" id="folio" aria-live="polite">
+        <div class="folio-ornaments" id="folio-ornaments" aria-hidden="true"></div>
+
+        <div class="folio-inner" id="folio-inner">
+          <div class="folio-header-ornament" id="folio-header-ornament" aria-hidden="true"></div>
+
+          <div class="manuscript-body" id="manuscript-body"></div>
+
+          <div class="folio-colophon" id="folio-colophon" aria-hidden="true"></div>
+        </div>
+      </article>
+      <section class="error-card" id="error-card" role="alert" aria-live="assertive" hidden>
+        <div class="error-card-header">
+          <div>
+            <p class="error-kicker">Gemini Call Diagnostic</p>
+            <h2 class="error-title" id="error-title">Call Failed</h2>
+          </div>
+          <button type="button" class="error-dismiss" id="error-dismiss-btn" aria-label="Dismiss diagnostic">&times;</button>
+        </div>
+        <p class="error-lesson" id="error-lesson"></p>
+        <p class="error-next" id="error-next"></p>
+        <details class="error-details">
+          <summary>Technical details for this attempt</summary>
+          <dl class="error-meta-grid" id="error-meta-grid"></dl>
+          <pre class="error-snippet" id="error-snippet" hidden></pre>
+        </details>
+        <div class="error-actions">
+          <button type="button" class="tool-btn error-retry-btn" id="error-retry-btn">Retry with Gemini</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  </div><!-- /.app-shell -->
+
+  <!-- Classic scripts so index.html works both over file:// and HTTP -->
+  <script src="./js/blend.js?v=20261228v"></script>
+  <script src="./js/interpreter.js?v=20261228v"></script>
+  <script src="./js/prompts.js?v=20261228aa"></script>
+  <script src="./js/gemini.js?v=20261228aa"></script>
+  <script src="./js/samples.js?v=20261228aa"></script>
+  <script src="./js/texts.js?v=20261228aa"></script>
+  <script src="./js/ornaments.js?v=20261228aa"></script>
+  <script src="./js/app.js?v=20261228ac"></script>
+</body>
+</html>
